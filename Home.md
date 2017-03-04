@@ -22,7 +22,9 @@ We start with `wfs_url(dataset = "")` to return the URL of the data archive. If 
     > wfs:::wfs_url("cosr02")
     [1] "http://wfs.dhsprogram.com/co"
 
-The next function is `wfs_get(dataset, filetype, source = "")` to retrieve a dictionary or data file, using the archive or a local folder. We noticed that R's `readLines()` was very slow over http, but `download.file()` was fast, so we create a temporary local file, copy the file there and *then* use `readLines()`.
+Note that these are the URL's used to retrieve the dictionary and data files. The web pages describing each survey are best accessed from a browser using the address http://wfs.dhsprogram.com/index.cfm?ccode=co (substitute the survey identifier for `co`).
+
+The next function is `wfs_get(dataset, filetype, source = "")` to retrieve a dictionary or data file, using the archive or a local folder. We noticed that R's `readLines()` was very slow over http, but `download.file()` was fast, so we create a temporary local file, download the file there, and *then* use `readLines()`.
 
 ### The dictionary
 
@@ -90,4 +92,4 @@ The algorithm takes advantage of the fact that R will replace a vector element i
 
 We collected a few test cases to check that the algorithm works. 
 
-__Note__: The above example is based on an earlier version. The code using a stack has not been committed yet.
+__Note__: The above example is based on an earlier version of this function. The code using a stack has not been committed yet.
