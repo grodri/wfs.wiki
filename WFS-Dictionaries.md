@@ -29,10 +29,20 @@ old ones. The have the following fixed format:
 
 Positions 73-80 of all entries are reserved for a sequence numbers. All numeric values are
 right justified and all string values are left justified. Comments usually start with `*`
-but some dictionaries use `(` for metadata and `$` for formatting information. 
+but some dictionaries use `(` for metadata, `$` for formatting information, and 
+'>' for describing birth or union histories in a table style. Our code ignores all comments. 
 
+All dictionaries include a description of the format. 
 WFS dictionaries are both human and machine-readable, and often include the WFS logo
-using "ASCII art". All dictionaries include a description of the format.
+using "ASCII art". Here's the description of `v012` in a sample dictionary
+
+<pre>
+V012       49  2   1   4           Age <10 yr grps>                             
+                                      1    15-24                                
+                                      2    25-34                                
+                                      3    35-44                                
+                                      4    45-49      
+</pre>
 
 The `wfs_view(dataset)` command allows viewing a data dictionary and thus selecting the
 variables one might want to extract.
