@@ -32,8 +32,8 @@ right justified and all string values are left justified. Comments usually start
 but some dictionaries use `(` for metadata and `$` for formatting information. 
 
 WFS dictionaries are both human and machine-readable, and often include the WFS logo
-using "ascii art". All dictionaries include a description of the format.
+using "ASCII art". All dictionaries include a description of the format.
 
-The `wfs_view(*dataset*)` command allows viewing a data dictionary and thus selecting the
+The `wfs_view(dataset)` command allows viewing a data dictionary and thus selecting the
 variables one might want to extract.
 
