@@ -1,6 +1,9 @@
 Development Notes
 -----------------
 
+If you are not familiar with machine-readable WFS dictionaries you will find a brief
+description of the format [[here|Wfs Dictionaries]].
+
 The idea is to have four *interface* functions:
 
 + wfs_view() to view data dictionaries
