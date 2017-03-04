@@ -43,17 +43,15 @@ The current code here uses `stringr::str_to_lower()` and `stringr::str_trim()`, 
 
 ### Variable lists
 
-In preparation for data extraction we need to parse a list of variables, which we do with `wfs_varlist(varlist, dct)`. The first argument is a string and the second a WFS dictionary as defined above (a string vector with a map attribute). The function expands the list and returns the locations of the individual variables in the dictionary.
+In preparation for data extraction we need to parse a list of variables, which we do with `wfs_varlist(varlist, dct)`. The first argument is a string and the second a WFS dictionary as defined above (a string vector with a map attribute). The function expands the list and returns a map with the locations of the individual variables in the dictionary.
 
-The list of variables is a comma-separated list of names, ranges, wildcards or shortcuts. We first tokenize the list by splitting on ",".  We then check for "all", which causes as to return the entire map.  Next we check for "births" and "unions" which are translated into ranges. Then we process each range using `wfs_range()`, any name with wildcards using `wfs_wild()`, and any plain names directly, adding all as individual variables to the output vector.
+The list of variables is a comma-separated list of names, ranges, wildcards or shortcuts. We first tokenize the list by splitting on ",".  We then check for "all", which causes us to return the entire map.  Next we check for "births" and "unions" which are translated into ranges. Then we process each range using `wfs_range()`, any name with wildcards using `wfs_wild()`, and any plain names directly, adding all as individual variables to the output vector.
 
     > wfs:::wfs_varlist("v010, v101-v102", dct)
     v010 v101 v102 
       24   98   99 
-    > dct[24]
-    [1] "V010       45  2  15  49           Age in completed years      
 
-The function `wfs_varlist(range, map)` has as first argument a vector with the range boundaries and as second argument a `map`, checks that the range is non-decreasing and returns the locations of all variables in the range.
+The function `wfs_range(range, map)` has as first argument a vector with the range boundaries and as second argument a `map`, checks that the range is non-decreasing and returns the locations of all variables in the range.
 
     > wfs:::wfs_range(c("v101","v103"), map)
     v101 v102 v103 
@@ -67,3 +65,29 @@ The function `wfs_wild(pattern, map)` takes a pattern and a map, translates `?` 
 
 Putting all of this together, a call to `wfs_varlist(varlist, dct)` returns a map, that is a named numeric vector with the locations of the variables in the dictionary, and the names of the variables as the "names" attribute of the vector. This is the key to access the variable definition records in the dictionary.
 
+### Value labels
+
+The function `wfs_value_labels(varname, dct)` returns a data frame with the value labels for a variable, if any. Recall that value label records are found immediately after the variable definition record, but this may contain a back reference to the labels of another variable.  
+
+    > wfs:::wfs_value_labels("v110", dct)
+      value         label
+    1     1          < 15
+    2     2         15-17
+    3     3         18-19
+    4     4         20-21
+    5     5         22-24
+    6     6         25-29
+    7     7          30 +
+    8    88 Never married
+
+The algorithm has two steps and essentially uses a stack of references.
+
+1. We build a chain of back references starting with the variable in question, and adding any names found in the back reference field, storing them in a vector.
+
+2. We traverse the chain starting with the last (earliest) entry in the vector and ending with the first (latest). For each entry that actually defines labels we add then to a named vector of labels with the values as names.  
+
+The algorithm takes advantage of the fact that R will replace a vector element if it exists and otherwise add it. It is important to store the values as strings to obtain a sparse vector, otherwise the values 1, 2, 99 would produce a vector with 99 elements, 96 of them NA.
+
+We collected a few test cases to check that the algorithm works. 
+
+__Note__: The above example is based on an earlier version. The code using a stack has not been committed yet.
