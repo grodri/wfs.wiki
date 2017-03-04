@@ -24,7 +24,7 @@ The function `wfs_dct(dataset, source = "")` returns a WFS dictionary, which is 
 
 The current code here uses `stringr::str_to_lower()` and `stringr::str_trim()`, which introduce a dependency on the `stringr` package. 
 
-## Variable lists
+### Variable lists
 
 In preparation for data extraction we need to parse a list of variables, which we do with `wfs_varlist(varlist, dct)`. The first argument is a string and the second a WFS dictionary as defined above (a string vector with a map attribute). The function expands the list and returns the locations of the individual variables in the dictionary.
 
