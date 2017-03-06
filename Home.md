@@ -94,7 +94,7 @@ We collected a few test cases to check that the algorithm works:
 
 - `v627` -> `v626` -> `v618` in `mysr01`, where `v618` is the only one that actually defines value labels
 
-- `s207`, `s209` and `s201` in `drsr03` are similar, they refer to `s204` which refers to `s202` but ony `s202 defines labels
+- `s207`, `s209` and `s201` in `drsr03` are similar, they refer to `s204` which refers to `s202` but ony `s202` defines labels
 
 - `in `krsr03` we have `v801` refers to `v703` which refers to `v702` but `v703` modifies the `v702` labels, while `v801` doesn't add anything
 
