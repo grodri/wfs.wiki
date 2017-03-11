@@ -82,11 +82,11 @@ The function `wfs_value_labels(varname, dct)` returns a data frame with the valu
     7     7          30 +
     8    88 Never married
 
-The algorithm has two steps and essentially uses a stack of references.
+The algorithm has two steps:
 
-1. We build a chain of back references starting with the variable in question, and adding any names found in the back reference field, storing them in a vector.
+1. We build a chain of back references starting with the variable in question, and adding any names found in the back reference field, storing them in a vector, but only if they define (or modify) labels.
 
-2. We traverse the chain starting with the last (earliest) entry in the vector and ending with the first (latest). For each entry that actually defines labels we add then to a named vector of labels with the values as names.  
+2. We traverse the chain starting with the last entry in the vector and ending with the first, thus simulating a stack. For each entry we extract the labels and add them to a named vector of labels with the values as names.  
 
 The algorithm takes advantage of the fact that R will replace a vector element if it exists and otherwise add it. It is important to store the values as strings to obtain a sparse vector, otherwise the values 1, 2, 99 would produce a vector with 99 elements, 96 of them NA.
 
@@ -94,8 +94,8 @@ We collected a few test cases to check that the algorithm works:
 
 - `mysr01`: `v627` -> `v626` -> `v618`, where `v618` is the only one that actually defines value labels
 
-- `drsr02`: `s207`, `s209` and `s201` are similar, they refer to `s204` which refers to `s202`, but only `s202` defines labels
+- `drsr03`: `s207` and `s209`  refer to `s204` which refers to `s202`, this defines labels and `s204` adds 88.
 
 - `krsr03`:  `v801` refers to `v703` which refers to `v702`, but `v703` modifies the `v702` labels, while `v801` doesn't add anything
 
-__Note__: The `v110` example is based on an earlier version of this function. The code using a stack has not been committed yet. The above examples provide unit tests.
+__Note__: The `v110` example is based on an earlier version of this function. The code using a stack of references has not been committed yet. The above examples provide unit tests.
