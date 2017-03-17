@@ -13,7 +13,7 @@ The idea is to have four *interface* functions:
 
 All four functions are documented using roxygen. 
 
-These in turn call several *implementation* functions that  are not visible to the end user. However, they can be accesses using the prefix `wfs:::` as shown in the examples below.
+These in turn call several *implementation* functions that  are not visible to the end user. However, they can be accessed using the prefix `wfs:::` as shown in the examples below.
 
 ### Accessing the archive
 
@@ -28,7 +28,7 @@ The next function is `wfs_get(dataset, filetype, source = "")` to retrieve a dic
 
 ### The dictionary
 
-The function `wfs_dct(dataset, source = "")` returns a WFS dictionary, which is simply a string vector with a "map" attribute. The function calls `wfs_get()` to get the file, and then removes all comments that start with `*`. Records that start with with `A-Z` are variable definition records and we store their indices in a numeric vector `varlocs`. The actual names are trimmed and converted to lowercase, and then use as names of the vector, which is returned as a "map" attribute. The caller can use `dct[map[varname]]` to retrieve the definition of a variable given its name. There might be a gain in using a true hashtable here, but given the size of the files the simpler code appears to work well enough. 
+The function `wfs_dct(dataset, source = "")` returns a WFS dictionary, which is simply a string vector with a "map" attribute. The function calls `wfs_get()` to get the file, and then removes all comments that start with `*`. Records that start with with `A-Z` are variable definition records and we store their indices in a numeric vector `varlocs`. The actual names are trimmed and converted to lowercase, and then used as names of the vector, which is returned as a "map" attribute. The caller can use `dct[map[varname]]` to retrieve the definition of a variable given its name. There might be a gain in using a true hashtable here, but given the size of the files the simpler code appears to work well enough. 
 
     > dct = wfs:::wfs_dct("cosr02")
     > map = attr(dct, "map")
@@ -59,36 +59,30 @@ The function `wfs_range(range, map)` has as first argument a vector with the ran
     v101 v102 v103 
       98   99  100
 
-The function `wfs_wild(pattern, map)` takes a pattern and a map, translates `?` and `*` into regular expressions and then calls `stringr:::str_detect()` to match the names in `map` against the pattern. The following example matches the date of union for unions 1 to 8 using the patter "m??2":
+The function `wfs_wild(pattern, map)` takes a pattern and a map, translates `?` and `*` into regular expressions and then calls `stringr:::str_detect()` to match the names in `map` against the pattern. The following example matches the date of union for unions 1 to 8 using the pattern "m??2":
 
     > wfs:::wfs_wild("m??2", map)
     m012 m022 m032 m042 m052 m062 m072 m082 
       59   70   74   78   82   86   90   94 
 
-Putting all of this together, a call to `wfs_varlist(varlist, dct)` returns a map, that is a named numeric vector with the locations of the variables in the dictionary, and the names of the variables as the "names" attribute of the vector. This is the key to access the variable definition records in the dictionary.
+Putting all of this together, a call to `wfs_varlist(varlist, dct)` returns a map;  that is, a named numeric vector with the locations of the variables in the dictionary, and the names of the variables as the "names" attribute of the vector. This is the key to access the variable definition records in the dictionary.
 
 ### Value labels
 
-The function `wfs_value_labels(varname, dct)` returns a data frame with the value labels for a variable, if any. Recall that value label records are found immediately after the variable definition record, but this may contain a back reference to the labels of another variable.  
+The function `wfs_value_labels(varname, dct)` returns a named integer vector with the value labels for a variable, if any. Recall that value label records are found immediately after the variable definition record, but this may contain a back reference to the labels of another variable.  
 
-    > wfs:::wfs_value_labels("v110", dct)
-      value         label
-    1     1          < 15
-    2     2         15-17
-    3     3         18-19
-    4     4         20-21
-    5     5         22-24
-    6     6         25-29
-    7     7          30 +
-    8    88 Never married
-
+    > wfs:::wfs_value_labels("v104", dct)
+          Married       Widowed      Divorced     Separated Never married 
+                1             2             3             4            88 
+ 
 The algorithm has two steps:
 
-1. We build a chain of back references starting with the variable in question, and adding any names found in the back reference field, storing them in a vector, but only if they define (or modify) labels.
+1. We build a chain of back references, starting with the variable in question and adding any names found in the back reference field, storing them in a vector, but only if they define (or modify) labels.
 
-2. We traverse the chain starting with the last entry in the vector and ending with the first, thus simulating a stack. For each entry we extract the labels and add them to a named vector of labels with the values as names.  
+2. We traverse the chain starting with the last entry in the vector and ending with the first, thus simulating a stack. For each entry we extract the labels and add them to a named vector of labels with the values as names.
 
-The algorithm takes advantage of the fact that R will replace a vector element if it exists and otherwise add it. It is important to store the values as strings to obtain a sparse vector, otherwise the values 1, 2, 99 would produce a vector with 99 elements, 96 of them NA.
+The method takes advantage of the fact that R will replace a vector element if it exists and otherwise add it. 
+We store the values as strings to obtain a sparse vector. 
 
 We collected a few test cases to check that the algorithm works: 
 
@@ -98,4 +92,23 @@ We collected a few test cases to check that the algorithm works:
 
 - `krsr03`:  `v801` refers to `v703` which refers to `v702`, but `v703` modifies the `v702` labels, while `v801` doesn't add anything
 
-__Note__: The `v110` example is based on an earlier version of this function. The code using a stack of references has not been committed yet. The above examples provide unit tests.
+When we are done updating a labelset we create a new integer vector using the labels as names and sort it.
+
+### Data extraction
+
+We are now ready to extract data.  The interface function `wfs_extract(varlist, dataset, source = "", convert.factors = TRUE)` will extract a set of variables from a given dataset using the DHS archive or a local source.
+
+The first thing we need to do is download the data and dictionary, which we do with `wfs_dct()` and `wfs_get()`, creating a variable map. We then parse the variable list using `wfs_varlist()` as described above. The end result is a named
+integer vector with the locations of the variables in the dictionary, using the variable names as keys (namely the "names" attribute).  
+
+Variables in a WFS datasets are either integer or string; most take integer codes, but there are a few exceptions, usually for identification variables. We extract all variables as strings, using their location and length as given in the dictionary. We then convert variables that take 8 columns or less to integers, an empirical rule that works for all of these datasets.
+
+Some integer variables define "not applicable" and "special codes". We decided to recode "not applicable" to NA, but leave it up to the analyst to decide how to treat "special codes", which will be added as an attribute to the corresponding variable.
+
+An important design decision is then what to do with variable and value labels. We decided to use the new `labelled` package, which introduces a "labelled" class and can handle both variable and value labels.  This is the same approach used in the `haven` package for converting SAS, SPSS and Stata datasets to R.  
+
+The haven package does not convert labelled vectors to factors, but assumes most users will do so soon after extraction. We thought it would make things easier for users if we did the conversion by default, but we only convert variables to factors when all values other than NA have labels. All others are left as labelled, and we store the value labels by calling the `labelled:val_labels()` function with the variable and the labels extracted as noted above.
+
+Finally we assign variable labels when present by calling the function `labelled:var_label()`. We found that this function must be called *after* conversion to factors for the attribute to stick. A nice side effect is that R Studio's `View()` function will show the variable labels for both factors and labelled variables.
+
+
