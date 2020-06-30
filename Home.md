@@ -20,11 +20,11 @@ These in turn call several *implementation* functions that  are not visible to t
 We start with `wfs_url(dataset = "")` to return the URL of the data archive. If a dataset is specified we append a survey identifier. This is the country code for all surveys except the second DR survey, for which we use `dr2`. For example: 
 
     > wfs:::wfs_url("cosr02")
-    [1] "http://wfs.dhsprogram.com/co"
+    [1] "https://wfs.dhsprogram.com/co"
 
-Note that these are the URL's used to retrieve the dictionary and data files. The web pages describing each survey are best accessed from a browser using the address http://wfs.dhsprogram.com/index.cfm?ccode=co (substitute the survey identifier for `co`).
+Note that these are the URL's used to retrieve the dictionary and data files. The web pages describing each survey are best accessed from a browser using the address https://wfs.dhsprogram.com/index.cfm?ccode=co (substitute the survey identifier for `co`).
 
-The next function is `wfs_get(dataset, filetype, source = "")` to retrieve a dictionary or data file, using the archive or a local folder. We noticed that R's `readLines()` was very slow over http, but `download.file()` was fast, so we create a temporary local file, download the file there, and *then* use `readLines()`.
+The next function is `wfs_get(dataset, filetype, source = "")` to retrieve a dictionary or data file, using the data archive or a local folder. We noticed that R's `readLines()` was very slow over http, but `download.file()` was fast, so we create a temporary local file, download the file there, and *then* use `readLines()`.
 
 ### The dictionary
 
@@ -38,8 +38,7 @@ The function `wfs_dct(dataset, source = "")` returns a WFS dictionary, which is 
     > dct[map["v001"]]
     [1] "V001        1 16                   Identification                               "
 
-In this example `v001` is defined in line 12 of the dictionary, which tells us it is an identification variables
-that starts in column 1 and takes up 16 columns. 
+In this example `v001` is defined in line 12 of the dictionary, which tells us it starts in column 1 and takes up 16 columns. (This is an identification variable.)
 
 The current code here uses `stringr::str_to_lower()` and `stringr::str_trim()`, which introduce a dependency on the `stringr` package. 
 
@@ -47,13 +46,13 @@ The current code here uses `stringr::str_to_lower()` and `stringr::str_trim()`, 
 
 In preparation for data extraction we need to parse a list of variables, which we do with `wfs_varlist(varlist, dct)`. The first argument is a string and the second a WFS dictionary as defined above (a string vector with a map attribute). The function expands the list and returns a map with the locations of the individual variables in the dictionary.
 
-The list of variables is a comma-separated list of names, ranges, wildcards or shortcuts. We first tokenize the list by splitting on ",".  We then check for "all", which causes us to return the entire map.  Next we check for "births" and "unions" which are translated into ranges. Then we process each range using `wfs_range()`, any name with wildcards using `wfs_wild()`, and any plain names directly, adding all as individual variables to the output vector.
+The list of variables is a comma-separated list of names, ranges, wildcards or shortcuts. We first check for "all", which causes us to return the entire map. Otherwise we tokenize the list by splitting on ",".  We then check each token. First we check for the keywords "births" and "unions", which are translated into ranges. Then we process each range using `wfs_range()`, any name with wildcards using `wfs_wild()`, and any plain names directly, adding all as individual variables to the output vector.
 
     > wfs:::wfs_varlist("v010, v101-v102", dct)
     v010 v101 v102 
       24   98   99 
 
-The function `wfs_range(range, map)` has as first argument a vector with the range boundaries and as second argument a `map`, checks that the range is non-decreasing and returns the locations of all variables in the range.
+The function `wfs_range(range, map)` has as first argument a vector with the range boundaries and as second argument a `map`. It checks that the range is non-decreasing and returns the locations of all variables in the range.
 
     > wfs:::wfs_range(c("v101","v103"), map)
     v101 v102 v103 
