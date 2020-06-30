@@ -38,7 +38,7 @@ The function `wfs_dct(dataset, source = "")` returns a WFS dictionary, which is 
     > dct[map["v001"]]
     [1] "V001        1 16                   Identification                               "
 
-In this example `v001` is defined in line 12 of the dictionary, which tells us it starts in column 1 and takes up 16 columns. (This is an identification variable.)
+In this example `v001` is defined in line 12 of the dictionary, which tells us it starts in column 1 and takes up 16 columns. The label tells us that this is an identification variable.
 
 The current code here uses `stringr::str_to_lower()` and `stringr::str_trim()`, which introduce a dependency on the `stringr` package. 
 
