@@ -93,6 +93,8 @@ We collected a few test cases to check that the algorithm works:
 
 When we are done updating a labelset we create a new integer vector using the labels as names and sort it.
 
+__Update__. We expected all labelled values to be integer codes, but a few dictionaries use `#` or `BLK` to label a blank value. These are always missing values, which in R cannot be labelled anyway. The code was updated to ignore labels associated with non-integer values.
+
 ### Data extraction
 
 We are now ready to extract data.  The interface function `wfs_extract(varlist, dataset, source = "", convert.factors = TRUE)` will extract a set of variables from a given dataset using the DHS archive or a local source.
@@ -102,6 +104,8 @@ integer vector with the locations of the variables in the dictionary, using the 
 
 Variables in a WFS datasets are either integer or string; most take integer codes, but there are a few exceptions, usually for identification variables. We extract all variables as strings, using their location and length as given in the dictionary. We then convert variables that take 8 columns or less to integers, an empirical rule that works for all of these datasets.
 
+__Update__. Well, *almost* all. Turns out some variables that take 8 columns or less include non-numeric values, a case in point being `x804` in `bdsr03`, which has occupation codes `0X00`, `0x10` and `0X99`. At the moment all these values are converted to `NA`. The code that converts numeric codes such as `8888` to `NA` was modified to consider that the variable could have `NA` values already. Another interesting case is `jmhh01`, a household data file, where `REL` codes relationship to the head using codes `H`, `S`, `C`, `B`, `M` `)`, and `F`. At the moment all these values are converted to missing and the value labels are ignored.
+
 Some integer variables define "not applicable" and "special codes". We decided to recode "not applicable" to NA, but leave it up to the analyst to decide how to treat "special codes", which will be added as an attribute to the corresponding variable.
 
 An important design decision is then what to do with variable and value labels. We decided to use the new `labelled` package, which introduces a "labelled" class and can handle both variable and value labels.  This is the same approach used in the `haven` package for converting SAS, SPSS and Stata datasets to R.  
@@ -110,4 +114,5 @@ The haven package does not convert labelled vectors to factors, but assumes most
 
 Finally we assign variable labels when present by calling the function `labelled:var_label()`. We found that this function must be called *after* conversion to factors for the attribute to stick. A nice side effect is that R Studio's `View()` function will show the variable labels for both factors and labelled variables.
 
+__Update on Special Codes__. When a variable declares a *special* code we store it as a `"special"` attribute of the variable. Codes equal to or greater than this value require special care in analysis. When the variable is converted to a factor the numeric code changes. For example in `cosr02`, the variable `v505` codes desire for the last pregnancy using `1=wanted`, `2=unwanted`, `3=undecided`, `88=not ev 1+fert preg` and `99=note stated`. Here 88 is declared as `NA` and `99` as special. When the variable is converted to a factor, the `88` becomes `NA` and `99` becomes `4`. At the moment we do not store a special attribute for factors. One possibility is to store the index `4`. A better alternative might be to store the label, but not all special codes are labelled. Also, the special code sometimes defines a range. For example in `cosr02`, the variable `v301` records months of breastfeeding in the open interval using `88=no open interval`, `96=still breastfeeding`, `98=did not breastfeed` and `99=not stated`, and declared `88` as missing and `96` as special. This variable is not converted to a factor because not all values are labelled, so we simply store `96`. Another idea is to add brackets to labels that correspond to special values, for example `<not stated>`, which mimics `<NA>`.
 
